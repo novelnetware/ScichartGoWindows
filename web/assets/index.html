@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SciChart Go - Configuration</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            width: 90%;
+            max-width: 500px;
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 0.5rem;
+        }
+        
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        
+        .protocol-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        label {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        select, input {
+            padding: 0.75rem;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        
+        select:focus, input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .protocol-config {
+            display: none;
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 5px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .btn:hover {
+            background: #5a6fd8;
+        }
+        
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>SciChart Go Configuration</h1>
+        <p class="subtitle">Select your data source protocol</p>
+        
+        <form class="protocol-form" action="/configure" method="POST">
+            <div class="form-group">
+                <label for="protocol">Data Protocol:</label>
+                <select id="protocol" name="protocol" required>
+                    <option value="">Select a protocol...</option>
+                    <option value="tcp">TCP Socket</option>
+                    <option value="http">HTTP Server</option>
+                    <option value="websocket">WebSocket</option>
+                    <option value="serial">Serial Port</option>
+                    <option value="virtual">Virtual Random Data</option>
+                </select>
+            </div>
+            
+            <!-- TCP Configuration -->
+            <div id="tcp-config" class="protocol-config">
+                <div class="form-group">
+                    <label for="tcp-port">TCP Port:</label>
+                    <input type="number" id="tcp-port" name="tcp-port" placeholder="8081" min="1024" max="65535">
+                </div>
+            </div>
+            
+            <!-- HTTP Configuration -->
+            <div id="http-config" class="protocol-config">
+                <div class="form-group">
+                    <label for="http-port">HTTP Port:</label>
+                    <input type="number" id="http-port" name="http-port" placeholder="8082" min="1024" max="65535">
+                </div>
+            </div>
+            
+            <!-- WebSocket Configuration -->
+            <div id="websocket-config" class="protocol-config">
+                <div class="form-group">
+                    <label for="websocket-port">WebSocket Port:</label>
+                    <input type="number" id="websocket-port" name="websocket-port" placeholder="8083" min="1024" max="65535">
+                </div>
+            </div>
+            
+            <!-- Serial Configuration -->
+            <div id="serial-config" class="protocol-config">
+    <div class="form-group">
+        <label for="serial-port">Serial Port:</label>
+        <div class="port-selector">
+            <select id="serial-port" name="serial-port">
+                <option value="">Loading serial ports...</option>
+            </select>
+            <button type="button" id="refresh-ports" class="refresh-btn">Refresh</button>
+        </div>
+        <div id="port-info" class="port-info" style="display: none;">
+            <small>Port information will appear here</small>
+        </div>
+    </div>
+    <div class="form-group">
+        <label for="baud-rate">Baud Rate:</label>
+        <select id="baud-rate" name="baud-rate">
+            <option value="9600">9600</option>
+            <option value="19200">19200</option>
+            <option value="38400">38400</option>
+            <option value="57600">57600</option>
+            <option value="115200" selected>115200</option>
+            <option value="230400">230400</option>
+            <option value="460800">460800</option>
+            <option value="921600">921600</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label>Data Format:</label>
+        <div class="format-info">
+            <code>SENSOR_ID,VALUE</code> (e.g., <code>1,25.5</code> or <code>1:25.5</code>)
+        </div>
+    </div>
+</div>
+
+<!-- Add this CSS to the style section: -->
+ <style>
+.port-selector {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.refresh-btn {
+    background: #6c757d;
+    color: white;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+.refresh-btn:hover {
+    background: #5a6268;
+}
+
+.port-info {
+    background: #f8f9fa;
+    padding: 0.5rem;
+    border-radius: 4px;
+    border-left: 3px solid #17a2b8;
+    margin-top: 0.5rem;
+    font-size: 0.9rem;
+}
+
+.format-info {
+    background: #f8f9fa;
+    padding: 0.75rem;
+    border-radius: 4px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+    border: 1px solid #e9ecef;
+}
+
+.control-panel {
+    background: #f8f9fa;
+    padding: 1rem;
+    border-radius: 5px;
+    margin-top: 1rem;
+    border-left: 4px solid #28a745;
+}
+
+.control-buttons {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.control-btn {
+    padding: 0.5rem 1rem;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+.export-btn {
+    background: #28a745;
+    color: white;
+}
+
+.export-btn:hover {
+    background: #218838;
+}
+
+.system-btn {
+    background: #17a2b8;
+    color: white;
+}
+
+.system-btn:hover {
+    background: #138496;
+}
+</style>
+            
+            <button type="submit" class="btn" id="submit-btn">Start Dashboard</button>
+        </form>
+    </div>
+
+<!-- Replace the existing script section with this fixed version: -->
+<script>
+    const protocolSelect = document.getElementById('protocol');
+    const configSections = document.querySelectorAll('.protocol-config');
+    const submitBtn = document.getElementById('submit-btn');
+    const refreshPortsBtn = document.getElementById('refresh-ports');
+    
+    protocolSelect.addEventListener('change', function() {
+        // Hide all config sections
+        configSections.forEach(section => {
+            section.style.display = 'none';
+        });
+        
+        // Show selected protocol config
+        const selectedConfig = document.getElementById(`${this.value}-config`);
+        if (selectedConfig) {
+            selectedConfig.style.display = 'block';
+        }
+        
+        // Enable/disable submit button
+        submitBtn.disabled = !this.value;
+        
+        // Load serial ports when serial protocol is selected
+        if (this.value === 'serial') {
+            loadSerialPorts();
+        }
+    });
+    
+    // Refresh serial ports button
+    refreshPortsBtn.addEventListener('click', loadSerialPorts);
+    
+    async function loadSerialPorts() {
+        try {
+            const response = await fetch('/api/serial-ports');
+            const data = await response.json();
+            const serialPortSelect = document.getElementById('serial-port');
+            const portInfo = document.getElementById('port-info');
+            
+            serialPortSelect.innerHTML = '';
+            
+            if (data.ports && Array.isArray(data.ports) && data.ports.length > 0) {
+                data.ports.forEach(port => {
+                    const option = document.createElement('option');
+                    option.value = port;
+                    option.textContent = port;
+                    serialPortSelect.appendChild(option);
+                });
+                portInfo.innerHTML = `<small>✅ Found ${data.ports.length} serial port(s)</small>`;
+                portInfo.style.display = 'block';
+            } else {
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = 'No serial ports found';
+                serialPortSelect.appendChild(option);
+                portInfo.innerHTML = `<small>❌ No serial ports detected</small>`;
+                portInfo.style.display = 'block';
+            }
+        } catch (error) {
+            console.error('Failed to load serial ports:', error);
+            const serialPortSelect = document.getElementById('serial-port');
+            serialPortSelect.innerHTML = '<option value="">Error loading ports</option>';
+            
+            const portInfo = document.getElementById('port-info');
+            portInfo.innerHTML = `<small>❌ Error: ${error.message}</small>`;
+            portInfo.style.display = 'block';
+        }
+    }
+
+    // Form submission with firewall permission request
+    document.querySelector('.protocol-form').addEventListener('submit', function(e) {
+        const protocol = protocolSelect.value;
+        const portInputs = {
+            'tcp': document.getElementById('tcp-port'),
+            'http': document.getElementById('http-port'),
+            'websocket': document.getElementById('websocket-port')
+        };
+        
+        // Check if we need to request firewall permissions
+        if (['tcp', 'http', 'websocket'].includes(protocol)) {
+            const portInput = portInputs[protocol];
+            const port = portInput ? parseInt(portInput.value) : getDefaultPort(protocol);
+            
+            if (port) {
+                const shouldContinue = confirm(
+                    `🔥 FIREWALL PERMISSION REQUEST\n\n` +
+                    `The application needs to open port ${port} for ${protocol.toUpperCase()} protocol.\n` +
+                    `Windows Firewall will ask for permission to allow this.\n\n` +
+                    `Click OK to continue and allow the firewall rule.`
+                );
+                
+                if (!shouldContinue) {
+                    e.preventDefault();
+                    alert('Firewall permission is required to use this protocol.');
+                    return;
+                }
+            }
+        }
+        
+        // For serial protocol, ensure a port is selected
+        if (protocol === 'serial') {
+            const serialPort = document.getElementById('serial-port').value;
+            if (!serialPort) {
+                e.preventDefault();
+                alert('Please select a serial port.');
+                return;
+            }
+        }
+    });
+    
+    function getDefaultPort(protocol) {
+        const defaults = {
+            'tcp': 8081,
+            'http': 8082,
+            'websocket': 8083
+        };
+        return defaults[protocol];
+    }
+</script>
+</body>
+</html>

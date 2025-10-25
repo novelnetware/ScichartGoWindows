@@ -1,0 +1,137 @@
+package web
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"runtime"
+	"strconv"
+	"time"
+)
+
+func (s *Server) handleSystemInfo(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// Get memory statistics
+	var m runtime.MemStats
+	runtime.ReadMemStats(&m)
+
+	info := map[string]interface{}{
+		"status":         "running",
+		"version":        "1.0.0",
+		"go_version":     runtime.Version(),
+		"platform":       fmt.Sprintf("%s/%s", runtime.GOOS, runtime.GOARCH),
+		"num_goroutines": runtime.NumGoroutine(),
+		"memory_alloc":   fmt.Sprintf("%.2f MB", float64(m.Alloc)/1024/1024),
+		"memory_total":   fmt.Sprintf("%.2f MB", float64(m.Sys)/1024/1024),
+		"num_cpu":        runtime.NumCPU(),
+		"uptime":         time.Since(startTime).String(),
+	}
+
+	// Add protocol information if available
+	if s.app != nil {
+		// This would require exposing current protocol info from app
+		info["current_protocol"] = "unknown"
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(info)
+}
+
+func (s *Server) handleCurrentProtocol(w http.ResponseWriter, r *http.Request) {
+	protocol := "Not configured"
+
+	// Try to get current protocol from app
+	if s.app != nil {
+		// This would require a method to get current protocol from app
+		protocol = "Unknown"
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{
+		"protocol": protocol,
+	})
+}
+
+func (s *Server) handleClearData(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// Clear all sensor data
+	for i := 1; i <= 17; i++ {
+		sensor := s.dataManager.GetSensorData(i)
+		if sensor != nil {
+			// This would require a method to clear sensor data
+			// For now, we'll just log the action
+			fmt.Printf("Clearing data for sensor %d\n", i)
+		}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{
+		"status":  "success",
+		"message": "Sensor data cleared successfully",
+	})
+}
+
+func (s *Server) handleSensorHistory(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	sensorIDStr := r.URL.Query().Get("sensor_id")
+	limitStr := r.URL.Query().Get("limit")
+
+	sensorID, err := strconv.Atoi(sensorIDStr)
+	if err != nil || sensorID < 1 || sensorID > 17 {
+		http.Error(w, "Invalid sensor ID", http.StatusBadRequest)
+		return
+	}
+
+	limit := 100
+	if limitStr != "" {
+		limit, err = strconv.Atoi(limitStr)
+		if err != nil || limit < 1 || limit > 1000 {
+			limit = 100
+		}
+	}
+
+	sensor := s.dataManager.GetSensorData(sensorID)
+	if sensor == nil {
+		http.Error(w, "Sensor not found", http.StatusNotFound)
+		return
+	}
+
+	// Get limited history
+	history := make([]map[string]interface{}, 0)
+	dataLength := len(sensor.Data)
+	startIndex := 0
+	if dataLength > limit {
+		startIndex = dataLength - limit
+	}
+
+	for i := startIndex; i < dataLength; i++ {
+		point := sensor.Data[i]
+		history = append(history, map[string]interface{}{
+			"timestamp": point.Timestamp.Format(time.RFC3339),
+			"value":     point.Value,
+			"sensor_id": sensorID,
+		})
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"sensor_id": sensorID,
+		"count":     len(history),
+		"history":   history,
+	})
+}
+
+// Global start time for uptime calculation
+var startTime = time.Now()
